@@ -2,7 +2,14 @@
 <html lang="bn">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="বন্ধু ফান্ড">
 <title>বন্ধু ফান্ড</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -19,6 +26,7 @@ button.p,.tabs button.on{background:#0f766e;color:#fff}
 .sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:8px;text-align:center;white-space:nowrap;border-bottom:1px solid #d5ded9}td:first-child,th:first-child{text-align:left}
 td:first-child,th:first-child{position:sticky;left:0;background:#fff}td.cell.ok{background:#dcefea;color:#0f766e}td.cell.no{background:#fdeccf}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+body{padding-top:env(safe-area-inset-top);padding-bottom:calc(76px + env(safe-area-inset-bottom))}.nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid #d5ded9;padding-bottom:env(safe-area-inset-bottom)}.nav button{flex:1;border:0;border-radius:0;margin:0;background:none;color:#4b5b55;min-height:58px;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 0}.nav button.on{color:#0f766e;font-weight:700;box-shadow:inset 0 3px 0 #0f766e}.nav span{font-size:20px;line-height:1.2}
 </style>
 </head>
 <body>
@@ -66,8 +74,8 @@ onAuthStateChanged(auth,async u=>{
 
 function render(){
  const a=$('#app');
- if(!S.me){a.innerHTML=`<div class="w"><h1>🤝 বন্ধু ফান্ড</h1><div class="c"><input id="em" type="email" placeholder="ইমেইল" autocomplete="username"><input id="pw" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password"><button class="p" data-a="in">লগইন</button>${S.err?`<p class="er">${E(S.err)}</p>`:''}</div></div>`;return}
- const T=[['d','ড্যাশবোর্ড'],['j','জমা'],['i','বিনিয়োগ'],['b','ব্যাংক'],['v','ভোট'],['r','নিয়ম']];
+ if(!S.me){a.innerHTML=`<div class="w"><h1>🤝 বন্ধু ফান্ড</h1><div class="c"><input id="em" type="email" placeholder="ইমেইল" autocomplete="username"><input id="pw" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password"><button class="p" data-a="in">লগইন</button>${S.err?`<p class="er">${E(S.err)}</p>`:''}</div><div class="c"><b style="font-size:15px">📲 ফোনে অ্যাপ হিসেবে রাখুন</b><small>অ্যান্ড্রয়েড (Chrome): তিন ডট মেনু → Install app বা Add to Home screen।</small><small>আইফোন (Safari): নিচে Share বোতাম → Add to Home Screen।</small></div></div>`;return}
+ const T=[['d','হোম','🏠'],['j','জমা','💰'],['i','বিনিয়োগ','📈'],['b','ব্যাংক','🏦'],['v','ভোট','🗳️'],['r','নিয়ম','📜']];
  const A=isA();let v='';
  if(S.tab==='d'){
   const dep=S.dep.reduce((s,x)=>s+(x.amount||0),0),ic=S.inv.reduce((s,x)=>s+(x.capital||0)+(x.added||0),0),ip=S.inv.reduce((s,x)=>s+(x.profit||0),0),bb=S.banks.reduce((s,x)=>s+(x.balance||0),0);
@@ -97,7 +105,7 @@ function render(){
  if(S.tab==='r'){
   v='<h2>আমাদের নিয়মাবলী</h2>'+(A?`<textarea id="rt" rows="10">${E(S.set.rules||'')}</textarea><button class="p" data-a="rules">নিয়ম সেভ করুন</button>`:`<div class="c" style="white-space:pre-wrap">${E(S.set.rules||'এখনো নিয়ম লেখা হয়নি')}</div>`);
  }
- a.innerHTML=`<div class="w"><div class="top"><h1>🤝 বন্ধু ফান্ড</h1><span><small>${E(S.me.name)} · ${A?'অ্যাডমিন':'সদস্য'}</small><button data-a="out">বের হন</button></span></div>${S.err?`<p class="er">${E(S.err)}</p>`:''}<div class="tabs">${T.map(t=>`<button data-a="tab" data-id="${t[0]}" class="${S.tab===t[0]?'on':''}">${t[1]}</button>`).join('')}</div>${v}</div>`;
+ a.innerHTML=`<div class="w"><div class="top"><h1>🤝 বন্ধু ফান্ড</h1><span><small>${E(S.me.name)} · ${A?'অ্যাডমিন':'সদস্য'}</small><button data-a="out">বের হন</button></span></div>${S.err?`<p class="er">${E(S.err)}</p>`:''}${v}</div><nav class="nav">${T.map(t=>`<button data-a="tab" data-id="${t[0]}" class="${S.tab===t[0]?'on':''}"><span>${t[2]}</span>${t[1]}</button>`).join('')}</nav>`;
 }
 
 async function act(a,b){
@@ -124,6 +132,7 @@ async function act(a,b){
  if(a==='rules'){await setDoc(doc(db,'settings','main'),{rules:$('#rt').value.slice(0,4000)},{merge:true});await log('নিয়মাবলী বদলানো হয়েছে')}
 }
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;try{await act(b.dataset.a,b)}catch(x){alert('সমস্যা হয়েছে: '+(x.code||x.message))}});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();
 </script>
 </body>
