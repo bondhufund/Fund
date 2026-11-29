@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>বন্ধু ফান্ড</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f5;color:#14201c;font-family:'Noto Sans Bengali',system-ui,sans-serif;line-height:1.5}
+.w{max-width:760px;margin:0 auto;padding:14px}h1{font-size:20px;margin:4px 0}h2{font-size:16px;margin:16px 0 6px}
+.c{background:#fff;border:1px solid #d5ded9;border-radius:14px;padding:12px;margin-bottom:10px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g .c{margin:0}
+small{color:#4b5b55;display:block;font-size:12px}b{font-size:18px}.ok{color:#15803d}.no{color:#92400e}.er{color:#b91c1c}
+input,textarea{font:inherit;width:100%;padding:10px;margin-bottom:8px;border:1px solid #d5ded9;border-radius:10px}
+button{font:inherit;border:1px solid #0f766e;background:#fff;color:#0f766e;padding:8px 14px;border-radius:20px;cursor:pointer;margin:4px 4px 0 0;min-height:40px}
+button.p,.tabs button.on{background:#0f766e;color:#fff}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0}.tabs button{white-space:nowrap;margin:0}
+.r{display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:14px;border-bottom:1px dashed #d5ded9}.r:last-child{border:0}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:8px;text-align:center;white-space:nowrap;border-bottom:1px solid #d5ded9}td:first-child,th:first-child{text-align:left}
+td.cell.ok{background:#dcefea;color:#0f766e}td.cell.no{background:#fdeccf}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getFirestore,collection,doc,getDoc,setDoc,addDoc,deleteDoc,updateDoc,onSnapshot,query,orderBy,limit,serverTimestamp,increment} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+// ====== এখানে আপনার নতুন Firebase প্রজেক্টের কনফিগ বসান ======
+const cfg={apiKey:"AIzaSyBPj4QQlRO4F2BP3xefzlP8yB5-9qMbUcE",authDomain:"bondhu-fund-35826.firebaseapp.com",projectId:"bondhu-fund-35826",appId:"1:1073878416080:web:c8fe405581577c5d933cd5"};
+// ================================================================
+const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
+const $=s=>document.querySelector(s);
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const N=n=>Number(n||0).toLocaleString('bn-BD');
+const BM=['জানু','ফেব্রু','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টে','অক্টো','নভে','ডিসে'];
+const S={me:null,users:[],dep:[],inv:[],banks:[],polls:[],votes:{},set:{},logs:[],tab:'d',err:''};
+let unsub=[],vsub={};
+const isA=()=>S.me&&S.me.role==='admin';
+const st=(l,v,c='')=>`<div class="c"><small>${l}</small><b class="${c}">৳ ${N(v)}</b></div>`;
+const row=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
+const log=m=>addDoc(collection(db,'logs'),{msg:m,by:S.me.name,at:serverTimestamp()});
+const nm=id=>E((S.users.find(u=>u.id===id)||{}).name||'?');
+function months(){const o=[],d=new Date();for(let i=5;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);o.push({k:x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'),l:BM[x.getMonth()]})}return o}
+const num=t=>{const v=prompt(t);if(v===null)return null;const s=v.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/,/g,'').trim();const n=Number(s);return s!==''&&isFinite(n)&&n>=0?n:(alert('সঠিক সংখ্যা লিখুন'),null)};
+const txt=t=>{const v=prompt(t);return v&&v.trim()?v.trim().slice(0,200):null};
+
+const sub=(c,k,q)=>unsub.push(onSnapshot(q||collection(db,c),s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>{S.err='ডেটা লোড হয়নি: '+e.code;render()}));
+function start(){
+ sub('users','users');sub('deposits','dep');sub('investments','inv');sub('banks','banks');
+ sub('logs','logs',query(collection(db,'logs'),orderBy('at','desc'),limit(8)));
+ unsub.push(onSnapshot(doc(db,'settings','main'),s=>{S.set=s.data()||{};render()}));
+ unsub.push(onSnapshot(collection(db,'polls'),s=>{
+  S.polls=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.at?.seconds||0)-(a.at?.seconds||0));
+  S.polls.forEach(p=>{if(!vsub[p.id])vsub[p.id]=onSnapshot(collection(db,'polls',p.id,'votes'),v=>{S.votes[p.id]=Object.fromEntries(v.docs.map(d=>[d.id,d.data().choice]));render()})});
+  render()}));
+}
+onAuthStateChanged(auth,async u=>{
+ if(u){try{const m=await getDoc(doc(db,'users',u.uid));
+  if(!m.exists()){S.err='আপনার অ্যাকাউন্ট এখনো অনুমোদিত নয়। অ্যাডমিনকে জানান।';await signOut(auth);return}
+  S.me={id:u.uid,...m.data()};start()}catch(e){S.err='লগইন সম্পূর্ণ হয়নি: '+e.code;await signOut(auth);return}}
+ else{unsub.forEach(f=>f());unsub=[];Object.values(vsub).forEach(f=>f());vsub={};S.me=null;S.votes={}}
+ render()});
+
+function render(){
+ const a=$('#app');
+ if(!S.me){a.innerHTML=`<div class="w"><h1>🤝 বন্ধু ফান্ড</h1><div class="c"><input id="em" type="email" placeholder="ইমেইল" autocomplete="username"><input id="pw" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password"><button class="p" data-a="in">লগইন</button>${S.err?`<p class="er">${E(S.err)}</p>`:''}</div></div>`;return}
+ const T=[['d','ড্যাশবোর্ড'],['j','জমা'],['i','বিনিয়োগ'],['b','ব্যাংক'],['v','ভোট'],['r','নিয়ম']];
+ const A=isA();let v='';
+ if(S.tab==='d'){
+  const dep=S.dep.reduce((s,x)=>s+(x.amount||0),0),ic=S.inv.reduce((s,x)=>s+(x.capital||0)+(x.added||0),0),ip=S.inv.reduce((s,x)=>s+(x.profit||0),0),bb=S.banks.reduce((s,x)=>s+(x.balance||0),0);
+  v=`<div class="g">${st('মোট জমা',dep)}${st('মোট বিনিয়োগ',ic)}${st('মোট লাভ',ip,'ok')}${st('ব্যাংক ও হাতে',bb)}</div><h2>সাম্প্রতিক পরিবর্তন</h2><div class="c">${S.logs.map(l=>row(E(l.msg)+`<small>${E(l.by)}</small>`,l.at?l.at.toDate().toLocaleDateString('bn-BD'):'')).join('')||'এখনো কিছু নেই'}</div>`;
+ }
+ if(S.tab==='j'){
+  const M=months(),mo=S.set.monthly||0,us=[...S.users].sort((x,y)=>(x.name||'').localeCompare(y.name||''));let miss=0;
+  const rows=us.map(u=>{let t=0;const cs=M.map(m=>{const d=S.dep.find(x=>x.uid===u.id&&x.month===m.k);if(d)t+=d.amount||0;else miss++;
+   return `<td class="cell ${d?'ok':'no'}"${A?` data-a="tog" data-u="${u.id}" data-m="${m.k}" data-l="${m.l}" style="cursor:pointer"`:''}>${d?'✓':'বাকি'}</td>`}).join('');
+   return `<tr><td>${E(u.name)}</td>${cs}<td>৳ ${N(t)}</td></tr>`}).join('');
+  v=`<h2>মাসিক জমা (প্রতি সদস্য ৳ ${N(mo)})</h2><div class="sc"><table><tr><th>সদস্য</th>${M.map(m=>`<th>${m.l}</th>`).join('')}<th>মোট</th></tr>${rows}</table></div><div class="c" style="margin-top:10px">${row('মোট বাকি (শেষ ৬ মাস)','<b class="no">৳ '+N(miss*mo)+'</b>')}</div>`+(A?'<small>ঘরে ক্লিক করলে জমা যোগ বা মোছা হবে।</small><button data-a="monthly">মাসিক জমার পরিমাণ ঠিক করুন</button>':'');
+ }
+ if(S.tab==='i'){
+  v='<h2>প্রকল্পভিত্তিক বিনিয়োগ</h2>'+(S.inv.map(x=>{const t=(x.capital||0)+(x.added||0);return `<div class="c"><b>${E(x.name)}</b>${row('শুরুর মূলধন','৳ '+N(x.capital))}${row('পরে যোগ করা','৳ '+N(x.added))}${row('মোট বিনিয়োগ','<b>৳ '+N(t)+'</b>')}${row('লাভ এখন পর্যন্ত','<b class="ok">৳ '+N(x.profit)+(t?' ('+N(Math.round((x.profit||0)/t*1000)/10)+'%)':'')+'</b>')}${A?`<button data-a="invadd" data-id="${x.id}">টাকা যোগ</button><button data-a="invprofit" data-id="${x.id}">লাভ আপডেট</button>`:''}</div>`}).join('')||'<div class="c">এখনো কোনো প্রকল্প নেই</div>')+(A?'<button class="p" data-a="addinv">নতুন প্রকল্প</button>':'');
+ }
+ if(S.tab==='b'){
+  v='<h2>টাকা কোথায় আছে</h2><div class="c">'+(S.banks.map(x=>row(E(x.name)+`<small>আপডেট: ${E(x.updated||'')}</small>`,'<b>৳ '+N(x.balance)+'</b>'+(A?` <button data-a="bank" data-id="${x.id}">আপডেট</button>`:''))).join('')||'এখনো কিছু নেই')+'</div>'+(A?'<button class="p" data-a="newbank">নতুন অ্যাকাউন্ট</button>':'')+'<small>ব্যালান্স কোষাধ্যক্ষ হাতে আপডেট করেন, ব্যাংক থেকে নিজে আসে না।</small>';
+ }
+ if(S.tab==='v'){
+  v='<h2>প্রস্তাব ও ভোট (খোলা ভোট)</h2>'+(S.polls.map(p=>{
+   const vt=S.votes[p.id]||{},yes=S.users.filter(u=>vt[u.id]==='yes'),no=S.users.filter(u=>vt[u.id]==='no'),pend=S.users.filter(u=>!vt[u.id]);
+   const res=yes.length>S.users.length/2?'<span class="ok">পাস</span>':(no.length>=S.users.length/2?'<span class="no">বাতিল</span>':'চলছে');
+   return `<div class="c"><b>${E(p.title)}</b><small>${p.closed?'ভোট শেষ':'ভোট চলছে'} · ফলাফল: ${res}</small>${row('হ্যাঁ ('+N(yes.length)+')',yes.map(u=>E(u.name)).join(', ')||'-')}${row('না ('+N(no.length)+')',no.map(u=>E(u.name)).join(', ')||'-')}${row('এখনো দেননি',pend.map(u=>E(u.name)).join(', ')||'-')}${!p.closed&&!vt[S.me.id]?`<button class="p" data-a="vote" data-id="${p.id}" data-c="yes">হ্যাঁ</button><button data-a="vote" data-id="${p.id}" data-c="no">না</button>`:''}${A&&!p.closed?`<button data-a="close" data-id="${p.id}">ভোট বন্ধ করুন</button>`:''}</div>`}).join('')||'<div class="c">এখনো কোনো প্রস্তাব নেই</div>')+(A?'<button class="p" data-a="newpoll">নতুন প্রস্তাব</button>':'');
+ }
+ if(S.tab==='r'){
+  v='<h2>আমাদের নিয়মাবলী</h2>'+(A?`<textarea id="rt" rows="10">${E(S.set.rules||'')}</textarea><button class="p" data-a="rules">নিয়ম সেভ করুন</button>`:`<div class="c" style="white-space:pre-wrap">${E(S.set.rules||'এখনো নিয়ম লেখা হয়নি')}</div>`);
+ }
+ a.innerHTML=`<div class="w"><div class="top"><h1>🤝 বন্ধু ফান্ড</h1><span><small>${E(S.me.name)} · ${A?'অ্যাডমিন':'সদস্য'}</small><button data-a="out">বের হন</button></span></div>${S.err?`<p class="er">${E(S.err)}</p>`:''}<div class="tabs">${T.map(t=>`<button data-a="tab" data-id="${t[0]}" class="${S.tab===t[0]?'on':''}">${t[1]}</button>`).join('')}</div>${v}</div>`;
+}
+
+async function act(a,b){
+ const id=b.dataset.id;
+ if(a==='tab'){S.tab=id;render();return}
+ if(a==='in'){S.err='';try{await signInWithEmailAndPassword(auth,$('#em').value.trim(),$('#pw').value)}catch(e){S.err='ইমেইল বা পাসওয়ার্ড ঠিক নয়';render()}return}
+ if(a==='out'){await signOut(auth);return}
+ if(a==='vote'){await setDoc(doc(db,'polls',id,'votes',S.me.id),{choice:b.dataset.c});return}
+ if(!isA())return;
+ if(a==='tog'){const u=b.dataset.u,m=b.dataset.m,d=S.dep.find(x=>x.uid===u&&x.month===m);
+  if(d){if(!confirm(nm(u)+' এর '+b.dataset.l+' মাসের জমা মুছবেন?'))return;await deleteDoc(doc(db,'deposits',d.id));await log(nm(u)+' এর '+b.dataset.l+' মাসের জমা মোছা হয়েছে')}
+  else{if(!S.set.monthly){alert('আগে মাসিক জমার পরিমাণ ঠিক করুন');return}await addDoc(collection(db,'deposits'),{uid:u,month:m,amount:S.set.monthly,at:serverTimestamp()});await log(nm(u)+' ৳ '+N(S.set.monthly)+' জমা দিয়েছেন ('+b.dataset.l+')')}}
+ if(a==='monthly'){const n=num('মাসিক জমা প্রতি সদস্য (টাকা)');if(n===null)return;await setDoc(doc(db,'settings','main'),{monthly:n},{merge:true});await log('মাসিক জমা ঠিক হয়েছে ৳ '+N(n))}
+ if(a==='addinv'){const t=txt('প্রকল্পের নাম');if(!t)return;const c=num('শুরুর মূলধন (টাকা)');if(c===null)return;await addDoc(collection(db,'investments'),{name:t,capital:c,added:0,profit:0});await log('নতুন প্রকল্প: '+t+', মূলধন ৳ '+N(c))}
+ if(a==='invadd'){const n=num('কত টাকা যোগ করা হলো?');if(n===null)return;await updateDoc(doc(db,'investments',id),{added:increment(n)});await log('প্রকল্পে ৳ '+N(n)+' যোগ করা হয়েছে ('+E(S.inv.find(x=>x.id===id).name)+')')}
+ if(a==='invprofit'){const n=num('এখন পর্যন্ত মোট লাভ (টাকা)');if(n===null)return;await updateDoc(doc(db,'investments',id),{profit:n});await log('লাভ আপডেট ৳ '+N(n)+' ('+E(S.inv.find(x=>x.id===id).name)+')')}
+ if(a==='newbank'){const t=txt('ব্যাংক বা অ্যাকাউন্টের নাম (অ্যাকাউন্ট নম্বর লিখবেন না)');if(!t)return;const n=num('এখনকার ব্যালান্স');if(n===null)return;await addDoc(collection(db,'banks'),{name:t,balance:n,updated:new Date().toLocaleDateString('bn-BD')});await log('নতুন অ্যাকাউন্ট: '+t)}
+ if(a==='bank'){const n=num('এখনকার ব্যালান্স');if(n===null)return;await updateDoc(doc(db,'banks',id),{balance:n,updated:new Date().toLocaleDateString('bn-BD')});await log('ব্যালান্স আপডেট: '+E(S.banks.find(x=>x.id===id).name)+' ৳ '+N(n))}
+ if(a==='newpoll'){const t=txt('প্রস্তাবটি লিখুন');if(!t)return;await addDoc(collection(db,'polls'),{title:t,closed:false,at:serverTimestamp()});await log('নতুন ভোট: '+t)}
+ if(a==='close'){if(!confirm('ভোট বন্ধ করলে আর ভোট দেওয়া যাবে না। বন্ধ করবেন?'))return;await updateDoc(doc(db,'polls',id),{closed:true});await log('ভোট বন্ধ হয়েছে')}
+ if(a==='rules'){await setDoc(doc(db,'settings','main'),{rules:$('#rt').value.slice(0,4000)},{merge:true});await log('নিয়মাবলী বদলানো হয়েছে')}
+}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;try{await act(b.dataset.a,b)}catch(x){alert('সমস্যা হয়েছে: '+(x.code||x.message))}});
+render();
+</script>
+</body>
+</html>
