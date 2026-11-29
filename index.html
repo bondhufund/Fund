@@ -17,7 +17,7 @@ button.p,.tabs button.on{background:#0f766e;color:#fff}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0}.tabs button{white-space:nowrap;margin:0}
 .r{display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:14px;border-bottom:1px dashed #d5ded9}.r:last-child{border:0}
 .sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:8px;text-align:center;white-space:nowrap;border-bottom:1px solid #d5ded9}td:first-child,th:first-child{text-align:left}
-td.cell.ok{background:#dcefea;color:#0f766e}td.cell.no{background:#fdeccf}
+td:first-child,th:first-child{position:sticky;left:0;background:#fff}td.cell.ok{background:#dcefea;color:#0f766e}td.cell.no{background:#fdeccf}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 </style>
 </head>
@@ -43,7 +43,7 @@ const st=(l,v,c='')=>`<div class="c"><small>${l}</small><b class="${c}">৳ ${N(
 const row=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
 const log=m=>addDoc(collection(db,'logs'),{msg:m,by:S.me.name,at:serverTimestamp()});
 const nm=id=>E((S.users.find(u=>u.id===id)||{}).name||'?');
-function months(){const o=[],d=new Date();for(let i=5;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);o.push({k:x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'),l:BM[x.getMonth()]})}return o}
+function months(){const st=(S.set.start||'2026-01').split('-').map(Number),o=[],d=new Date(),ey=d.getFullYear(),em=d.getMonth();let y=st[0],m=st[1]-1,g=0;while((y<ey||(y===ey&&m<=em))&&g++<240){o.push({k:y+'-'+String(m+1).padStart(2,'0'),l:BM[m],y:Number(y).toLocaleString('bn-BD',{useGrouping:false})});m++;if(m>11){m=0;y++}}return o}
 const num=(t,d)=>{const v=prompt(t,d);if(v===null)return null;const s=v.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/,/g,'').trim();const n=Number(s);return s!==''&&isFinite(n)&&n>=0?n:(alert('সঠিক সংখ্যা লিখুন'),null)};
 const txt=t=>{const v=prompt(t);return v&&v.trim()?v.trim().slice(0,200):null};
 
@@ -76,11 +76,11 @@ function render(){
  if(S.tab==='j'){
   const M=months(),mo=S.set.monthly||0,us=[...S.users].sort((x,y)=>(x.name||'').localeCompare(y.name||''));let due=0;const mt=M.map(()=>0);
   const rows=us.map(u=>{let t=0;const cs=M.map((m,i)=>{const d=S.dep.find(x=>x.uid===u.id&&x.month===m.k),am=d?d.amount||0:0;t+=am;mt[i]+=am;if(am<mo)due+=mo-am;
-   return `<td class="cell ${mo&&am>=mo?'ok':'no'}"${A?` data-a="tog" data-u="${u.id}" data-m="${m.k}" data-l="${m.l}" style="cursor:pointer"`:''}>${am?N(am):'০'}</td>`}).join('');
+   return `<td class="cell ${mo&&am>=mo?'ok':'no'}"${A?` data-a="tog" data-u="${u.id}" data-m="${m.k}" data-l="${m.l} ${m.y}" style="cursor:pointer"`:''}>${am?N(am):'০'}</td>`}).join('');
    return `<tr><td>${E(u.name)}</td>${cs}<td>${N(t)}</td></tr>`}).join('');
   const all=mt.reduce((x,y)=>x+y,0);
-  v=`<h2>মাসভিত্তিক মোট জমা</h2><div class="c">${M.map((m,i)=>row(m.l,'<b'+(mt[i]?'':' class="no"')+'>৳ '+N(mt[i])+'</b>')).join('')}${row('<b>সব মিলিয়ে</b>','<b>৳ '+N(all)+'</b>')}</div>`+
-  `<h2>কে কত জমা দিয়েছে (মাসিক ৳ ${N(mo)})</h2><div class="sc"><table><tr><th>সদস্য</th>${M.map(m=>`<th>${m.l}</th>`).join('')}<th>মোট</th></tr>${rows}<tr><td><b>মাসের মোট</b></td>${mt.map(x=>`<td><b>${N(x)}</b></td>`).join('')}<td><b>${N(all)}</b></td></tr></table></div><div class="c" style="margin-top:10px">${row('মোট বাকি (শেষ ৬ মাস)','<b class="no">৳ '+N(due)+'</b>')}</div><small>সবুজ ঘর = পুরো মাসিক জমা হয়েছে। হলুদ ঘর = কম জমা বা জমা হয়নি।</small>`+(A?'<small>ঘরে ক্লিক করে টাকার পরিমাণ লিখুন বা বদলান। ০ লিখলে জমা মুছে যাবে।</small><button data-a="monthly">মাসিক জমার পরিমাণ ঠিক করুন</button>':'');
+  v=`<h2>মাসভিত্তিক মোট জমা</h2><small>ফান্ড শুরু: ${M.length?M[0].l+' '+M[0].y:'-'}</small><div class="c">${M.map((m,i)=>row(m.l+' '+m.y,'<b'+(mt[i]?'':' class="no"')+'>৳ '+N(mt[i])+'</b>')).join('')}${row('<b>সব মিলিয়ে</b>','<b>৳ '+N(all)+'</b>')}</div>`+
+  `<h2>কে কত জমা দিয়েছে (মাসিক ৳ ${N(mo)})</h2><div class="sc"><table><tr><th>সদস্য</th>${M.map(m=>`<th>${m.l}<small>${m.y}</small></th>`).join('')}<th>মোট</th></tr>${rows}<tr><td><b>মাসের মোট</b></td>${mt.map(x=>`<td><b>${N(x)}</b></td>`).join('')}<td><b>${N(all)}</b></td></tr></table></div><div class="c" style="margin-top:10px">${row('মোট বাকি (শুরু থেকে এখন পর্যন্ত)','<b class="no">৳ '+N(due)+'</b>')}</div><small>সবুজ ঘর = পুরো মাসিক জমা হয়েছে। হলুদ ঘর = কম জমা বা জমা হয়নি।</small>`+(A?'<small>ঘরে ক্লিক করে টাকার পরিমাণ লিখুন বা বদলান। ০ লিখলে জমা মুছে যাবে।</small><button data-a="monthly">মাসিক জমার পরিমাণ ঠিক করুন</button><button data-a="start">শুরুর মাস ঠিক করুন</button>':'');
  }
  if(S.tab==='i'){
   v='<h2>প্রকল্পভিত্তিক বিনিয়োগ</h2>'+(S.inv.map(x=>{const t=(x.capital||0)+(x.added||0);return `<div class="c"><b>${E(x.name)}</b>${row('শুরুর মূলধন','৳ '+N(x.capital))}${row('পরে যোগ করা','৳ '+N(x.added))}${row('মোট বিনিয়োগ','<b>৳ '+N(t)+'</b>')}${row('লাভ এখন পর্যন্ত','<b class="ok">৳ '+N(x.profit)+(t?' ('+N(Math.round((x.profit||0)/t*1000)/10)+'%)':'')+'</b>')}${A?`<button data-a="invadd" data-id="${x.id}">টাকা যোগ</button><button data-a="invprofit" data-id="${x.id}">লাভ আপডেট</button>`:''}</div>`}).join('')||'<div class="c">এখনো কোনো প্রকল্প নেই</div>')+(A?'<button class="p" data-a="addinv">নতুন প্রকল্প</button>':'');
@@ -113,6 +113,7 @@ async function act(a,b){
    else{await updateDoc(doc(db,'deposits',d.id),{amount:n});await log(rn+' এর '+l+' মাসের জমা ৳ '+N(d.amount)+' থেকে ৳ '+N(n)+' করা হয়েছে')}}
   else{const n=num(rn+' এর '+l+' মাসে কত টাকা জমা দিয়েছেন?',S.set.monthly||'');if(n===null||n===0)return;await addDoc(collection(db,'deposits'),{uid:u,month:m,amount:n,at:serverTimestamp()});await log(rn+' ৳ '+N(n)+' জমা দিয়েছেন ('+l+')')}}
  if(a==='monthly'){const n=num('মাসিক জমা প্রতি সদস্য (টাকা)');if(n===null)return;await setDoc(doc(db,'settings','main'),{monthly:n},{merge:true});await log('মাসিক জমা ঠিক হয়েছে ৳ '+N(n))}
+ if(a==='start'){const v=prompt('ফান্ড শুরুর মাস লিখুন (বছর-মাস, যেমন ২০২৬-০১)',S.set.start||'2026-01');if(v===null)return;const t=v.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).trim();if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(t)){alert('এভাবে লিখুন: ২০২৬-০১');return}await setDoc(doc(db,'settings','main'),{start:t},{merge:true});await log('ফান্ডের শুরুর মাস ঠিক হয়েছে '+t)}
  if(a==='addinv'){const t=txt('প্রকল্পের নাম');if(!t)return;const c=num('শুরুর মূলধন (টাকা)');if(c===null)return;await addDoc(collection(db,'investments'),{name:t,capital:c,added:0,profit:0});await log('নতুন প্রকল্প: '+t+', মূলধন ৳ '+N(c))}
  if(a==='invadd'){const n=num('কত টাকা যোগ করা হলো?');if(n===null)return;await updateDoc(doc(db,'investments',id),{added:increment(n)});await log('প্রকল্পে ৳ '+N(n)+' যোগ করা হয়েছে ('+E(S.inv.find(x=>x.id===id).name)+')')}
  if(a==='invprofit'){const n=num('এখন পর্যন্ত মোট লাভ (টাকা)');if(n===null)return;await updateDoc(doc(db,'investments',id),{profit:n});await log('লাভ আপডেট ৳ '+N(n)+' ('+E(S.inv.find(x=>x.id===id).name)+')')}
